@@ -1,10 +1,7 @@
-fastapi
-uvicorn
-pywebview
+PySide6
 google-genai
 pydantic
 python-dotenv
-python-multipart
 reportlab
 Pillow
 winotify
