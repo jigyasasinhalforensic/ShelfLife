@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShelfLife — Warranty, Receipt &amp; Subscription Vault</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">SL</div>
+        <div>
+          <h1>ShelfLife</h1>
+          <p class="subtitle">Warranties, Receipts &amp; Subscription Vault</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnSettings" class="btn btn-ghost" title="Gemini API Key Settings">
+          <span id="apiKeyDot" class="status-dot dot-warn"></span>
+          API Key
+        </button>
+        <button id="btnExportCsv" class="btn btn-secondary">Export CSV</button>
+        <button id="btnOpenAddModal" class="btn btn-primary">+ Add Item</button>
+      </div>
+    </header>
+
+    <!-- Urgent 7-Day Alert Banner -->
+    <div id="urgentBanner" class="urgent-banner hidden">
+      <div class="urgent-title">Action Needed Soon (Next 7 Days):</div>
+      <div id="urgentList" class="urgent-items"></div>
+    </div>
+
+    <!-- Summary Stats Row -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">Tracked Products</span>
+        <span id="statTotalProducts" class="stat-value">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Protected Value</span>
+        <span id="statProductValue" class="stat-value">INR 0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Expiring Within 30d</span>
+        <span id="statExpiringSoon" class="stat-value text-amber">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Est. Monthly Subscriptions</span>
+        <span id="statMonthlySubs" class="stat-value">INR 0</span>
+      </div>
+    </section>
+
+    <!-- Main Navigation Tabs & Filter Bar -->
+    <section class="controls-bar">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="products">Products &amp; Warranties</button>
+        <button class="tab-btn" data-tab="subscriptions">Subscriptions &amp; Trials</button>
+      </div>
+
+      <div class="filters">
+        <input
+          type="text"
+          id="searchInput"
+          class="search-input"
+          placeholder="Search name, store, serial..."
+        />
+        <select id="statusFilter" class="select-input">
+          <option value="all">All Statuses</option>
+          <option value="expiring_soon">Expiring Soon</option>
+          <option value="active">Active / Safe</option>
+          <option value="expired">Expired</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Tab 1: Products & Warranties -->
+    <main id="tabProducts" class="cards-grid"></main>
+
+    <!-- Tab 2: Subscriptions & Trials -->
+    <main id="tabSubscriptions" class="cards-grid hidden"></main>
+  </div>
+
+  <!-- Add Item Modal (AI Auto-Scan + Manual Form) -->
+  <div id="addModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Add Purchase or Subscription</h2>
+        <button id="btnCloseAddModal" class="icon-close">&times;</button>
+      </div>
+
+      <!-- AI Dropzone -->
+      <div id="dropZone" class="dropzone">
+        <input type="file" id="receiptFileInput" accept=".jpg,.jpeg,.png,.webp,.pdf" hidden />
+        <div class="dropzone-content">
+          <strong>Drop Receipt Photo or PDF to Auto-Fill with AI</strong>
+          <span>Supports JPG, PNG, WEBP, or PDF — or fill in the fields manually below</span>
+        </div>
+        <div id="scanStatus" class="scan-status hidden"></div>
+      </div>
+
+      <!-- Entry Type Switch -->
+      <div class="entry-switch">
+        <button type="button" class="switch-btn active" data-entry="product">Physical Product / Warranty</button>
+        <button type="button" class="switch-btn" data-entry="subscription">Subscription / Free Trial</button>
+      </div>
+
+      <!-- Product Form -->
+      <form id="productForm" class="entry-form">
+        <input type="hidden" id="prodReceiptPath" />
+        <div class="form-grid">
+          <label>
+            Product Name *
+            <input type="text" id="prodName" required placeholder="e.g., Sony WH-1000XM5" />
+          </label>
+          <label>
+            Category
+            <select id="prodCategory">
+              <option value="Electronics">Electronics</option>
+              <option value="Appliance">Appliance</option>
+              <option value="Fashion">Fashion</option>
+              <option value="Home">Home</option>
+              <option value="Other">Other</option>
+            </select>
+          </label>
+          <label>
+            Store / Vendor
+            <input type="text" id="prodVendor" placeholder="e.g., Amazon, Croma" />
+          </label>
+          <label>
+            Purchase Date *
+            <input type="date" id="prodDate" required />
+          </label>
+          <label>
+            Price Paid
+            <input type="number" step="0.01" id="prodPrice" value="0" />
+          </label>
+          <label>
+            Currency
+            <input type="text" id="prodCurrency" value="INR" maxlength="5" />
+          </label>
+          <label>
+            Warranty (Months)
+            <input type="number" id="prodWarrantyMonths" value="12" min="0" />
+          </label>
+          <label>
+            Return Window Deadline
+            <input type="date" id="prodReturnDeadline" />
+          </label>
+          <label class="full-span">
+            Serial / Model Number (Optional)
+            <input type="text" id="prodSerial" placeholder="e.g., SN-98437219" />
+          </label>
+          <label class="full-span">
+            Notes (Optional)
+            <input type="text" id="prodNotes" placeholder="Order ID, care instructions, etc." />
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeAddModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Product</button>
+        </div>
+      </form>
+
+      <!-- Subscription Form -->
+      <form id="subscriptionForm" class="entry-form hidden">
+        <div class="form-grid">
+          <label>
+            Service Name *
+            <input type="text" id="subName" required placeholder="e.g., Spotify Premium, Adobe CC" />
+          </label>
+          <label>
+            Billing Cycle
+            <select id="subCycle">
+              <option value="Monthly">Monthly</option>
+              <option value="Quarterly">Quarterly</option>
+              <option value="Yearly">Yearly</option>
+            </select>
+          </label>
+          <label>
+            Amount *
+            <input type="number" step="0.01" id="subAmount" required placeholder="199" />
+          </label>
+          <label>
+            Currency
+            <input type="text" id="subCurrency" value="INR" maxlength="5" />
+          </label>
+          <label>
+            Next Renewal / Trial End Date *
+            <input type="date" id="subRenewalDate" required />
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="subFreeTrial" />
+            <span>This is a Free Trial (remind me before billing!)</span>
+          </label>
+          <label class="full-span">
+            Notes (Optional)
+            <input type="text" id="subNotes" placeholder="Account email, plan tier..." />
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeAddModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Subscription</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings Modal (Gemini API Key) -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal-card modal-small">
+      <div class="modal-header">
+        <h2>Gemini AI Receipt Scanner Setup</h2>
+        <button id="btnCloseSettings" class="icon-close">&times;</button>
+      </div>
+      <p class="modal-desc">
+        Paste your free Google Gemini API key below to enable automatic receipt and PDF invoice extraction. Stored locally in your <code>.env</code> file.
+      </p>
+      <form id="settingsForm">
+        <label>
+          GEMINI_API_KEY
+          <input type="password" id="apiKeyInput" placeholder="AIzaSy..." required />
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeSettingsModal()">Close</button>
+          <button type="submit" class="btn btn-primary">Save Key</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Feedback -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
