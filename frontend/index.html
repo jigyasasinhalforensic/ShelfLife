@@ -11,63 +11,131 @@
     <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
-        <div class="brand-logo">SL</div>
+        <div class="brand-logo">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
         <div>
-          <h1>ShelfLife</h1>
-          <p class="subtitle">Warranties, Receipts &amp; Subscription Vault</p>
+          <div class="brand-title-row">
+            <h1>ShelfLife</h1>
+            <span class="version-pill">Vault</span>
+          </div>
+          <p class="subtitle">Smart warranty, receipt &amp; subscription protection</p>
         </div>
       </div>
 
       <div class="topbar-actions">
-        <button id="btnSettings" class="btn btn-ghost" title="Gemini API Key Settings">
+        <button id="btnSettings" class="btn btn-ghost" title="Configure Gemini API Key">
           <span id="apiKeyDot" class="status-dot dot-warn"></span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
           API Key
         </button>
-        <button id="btnExportCsv" class="btn btn-secondary">Export CSV</button>
-        <button id="btnOpenAddModal" class="btn btn-primary">+ Add Item</button>
+        <button id="btnExportCsv" class="btn btn-secondary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Export CSV
+        </button>
+        <button id="btnOpenAddModal" class="btn btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          Add Item
+        </button>
       </div>
     </header>
 
     <!-- Urgent 7-Day Alert Banner -->
     <div id="urgentBanner" class="urgent-banner hidden">
-      <div class="urgent-title">Action Needed Soon (Next 7 Days):</div>
+      <div class="urgent-header">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        <span>Expiring Within 7 Days — Action Recommended</span>
+      </div>
       <div id="urgentList" class="urgent-items"></div>
     </div>
 
     <!-- Summary Stats Row -->
     <section class="stats-grid">
       <div class="stat-card">
-        <span class="stat-label">Tracked Products</span>
-        <span id="statTotalProducts" class="stat-value">0</span>
+        <div class="stat-icon icon-blue">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+          </svg>
+        </div>
+        <div>
+          <span class="stat-label">Tracked Products</span>
+          <span id="statTotalProducts" class="stat-value">0</span>
+        </div>
       </div>
+
       <div class="stat-card">
-        <span class="stat-label">Protected Value</span>
-        <span id="statProductValue" class="stat-value">INR 0</span>
+        <div class="stat-icon icon-emerald">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <div>
+          <span class="stat-label">Protected Value</span>
+          <span id="statProductValue" class="stat-value">INR 0</span>
+        </div>
       </div>
+
       <div class="stat-card">
-        <span class="stat-label">Expiring Within 30d</span>
-        <span id="statExpiringSoon" class="stat-value text-amber">0</span>
+        <div class="stat-icon icon-amber">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+          </svg>
+        </div>
+        <div>
+          <span class="stat-label">Expiring Within 30d</span>
+          <span id="statExpiringSoon" class="stat-value text-amber">0</span>
+        </div>
       </div>
+
       <div class="stat-card">
-        <span class="stat-label">Est. Monthly Subscriptions</span>
-        <span id="statMonthlySubs" class="stat-value">INR 0</span>
+        <div class="stat-icon icon-violet">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+          </svg>
+        </div>
+        <div>
+          <span class="stat-label">Monthly Subscriptions</span>
+          <span id="statMonthlySubs" class="stat-value">INR 0</span>
+        </div>
       </div>
     </section>
 
     <!-- Main Navigation Tabs & Filter Bar -->
     <section class="controls-bar">
       <div class="tabs">
-        <button class="tab-btn active" data-tab="products">Products &amp; Warranties</button>
-        <button class="tab-btn" data-tab="subscriptions">Subscriptions &amp; Trials</button>
+        <button class="tab-btn active" data-tab="products">
+          Products &amp; Warranties
+          <span id="tabCountProducts" class="tab-count">0</span>
+        </button>
+        <button class="tab-btn" data-tab="subscriptions">
+          Subscriptions &amp; Trials
+          <span id="tabCountSubs" class="tab-count">0</span>
+        </button>
       </div>
 
       <div class="filters">
-        <input
-          type="text"
-          id="searchInput"
-          class="search-input"
-          placeholder="Search name, store, serial..."
-        />
+        <div class="search-wrapper">
+          <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input
+            type="text"
+            id="searchInput"
+            class="search-input"
+            placeholder="Search items, stores, serials..."
+          />
+        </div>
         <select id="statusFilter" class="select-input">
           <option value="all">All Statuses</option>
           <option value="expiring_soon">Expiring Soon</option>
@@ -88,16 +156,24 @@
   <div id="addModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-header">
-        <h2>Add Purchase or Subscription</h2>
+        <div>
+          <h2>Add to ShelfLife</h2>
+          <p class="modal-sub">Scan a receipt with AI or enter details manually</p>
+        </div>
         <button id="btnCloseAddModal" class="icon-close">&times;</button>
       </div>
 
       <!-- AI Dropzone -->
       <div id="dropZone" class="dropzone">
         <input type="file" id="receiptFileInput" accept=".jpg,.jpeg,.png,.webp,.pdf" hidden />
+        <div class="dropzone-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
         <div class="dropzone-content">
-          <strong>Drop Receipt Photo or PDF to Auto-Fill with AI</strong>
-          <span>Supports JPG, PNG, WEBP, or PDF — or fill in the fields manually below</span>
+          <strong>Drop Receipt Photo or PDF to Auto-Fill</strong>
+          <span>Click to browse or drag &amp; drop JPG, PNG, WEBP, or PDF</span>
         </div>
         <div id="scanStatus" class="scan-status hidden"></div>
       </div>
@@ -194,7 +270,7 @@
           </label>
           <label class="checkbox-label">
             <input type="checkbox" id="subFreeTrial" />
-            <span>This is a Free Trial (remind me before billing!)</span>
+            <span>Free Trial (alert before billing)</span>
           </label>
           <label class="full-span">
             Notes (Optional)
@@ -213,11 +289,14 @@
   <div id="settingsModal" class="modal-backdrop hidden">
     <div class="modal-card modal-small">
       <div class="modal-header">
-        <h2>Gemini AI Receipt Scanner Setup</h2>
+        <div>
+          <h2>Gemini AI Scanner Key</h2>
+          <p class="modal-sub">Stored locally in your private .env file</p>
+        </div>
         <button id="btnCloseSettings" class="icon-close">&times;</button>
       </div>
       <p class="modal-desc">
-        Paste your free Google Gemini API key below to enable automatic receipt and PDF invoice extraction. Stored locally in your <code>.env</code> file.
+        Enter your free Google Gemini API key to enable automatic extraction from receipt photos and PDF invoices.
       </p>
       <form id="settingsForm">
         <label>

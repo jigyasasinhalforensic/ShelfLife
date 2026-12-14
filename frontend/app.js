@@ -20,6 +20,17 @@ function formatBadgeText(status, daysLeft, suffix = "left") {
   return `${daysLeft}d ${suffix}`;
 }
 
+function computeWarrantyProgress(purchaseDateStr, expiryDateStr, status) {
+  if (status === "expired") return 100;
+  if (!purchaseDateStr || !expiryDateStr) return 0;
+  const start = new Date(purchaseDateStr).getTime();
+  const end = new Date(expiryDateStr).getTime();
+  const now = Date.now();
+  if (end <= start) return 100;
+  const pct = Math.round(((now - start) / (end - start)) * 100);
+  return Math.max(4, Math.min(100, pct));
+}
+
 async function loadDashboard() {
   try {
     const res = await fetch("/api/dashboard");
@@ -28,17 +39,17 @@ async function loadDashboard() {
     state.products = data.products || [];
     state.subscriptions = data.subscriptions || [];
 
-    // Update API key indicator dot
+    document.getElementById("tabCountProducts").textContent = state.products.length;
+    document.getElementById("tabCountSubs").textContent = state.subscriptions.length;
+
     const dot = document.getElementById("apiKeyDot");
     dot.className = `status-dot ${data.has_api_key ? "dot-ok" : "dot-warn"}`;
 
-    // Update stats
     document.getElementById("statTotalProducts").textContent = data.stats.total_products;
     document.getElementById("statProductValue").textContent = `INR ${data.stats.total_product_value.toLocaleString()}`;
     document.getElementById("statExpiringSoon").textContent = data.stats.expiring_soon_count;
     document.getElementById("statMonthlySubs").textContent = `INR ${data.stats.monthly_sub_spend.toLocaleString()}`;
 
-    // Urgent 7-day banner
     const banner = document.getElementById("urgentBanner");
     const urgentList = document.getElementById("urgentList");
     if (data.alerts && data.alerts.length > 0) {
@@ -87,8 +98,14 @@ function renderProducts(container) {
   if (filtered.length === 0) {
     container.innerHTML = `
       <div class="empty-state">
-        <strong>No products found</strong>
-        <p style="margin-top:6px;font-size:13px;">Click <b>+ Add Item</b> to scan a receipt or log a purchase manually.</p>
+        <div class="empty-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <h3>No products in your vault yet</h3>
+        <p>Drop a receipt photo or PDF invoice to automatically log warranties and return windows.</p>
+        <button class="btn btn-primary" onclick="openAddModal()">+ Add Your First Product</button>
       </div>`;
     return;
   }
@@ -100,53 +117,73 @@ function renderProducts(container) {
         p.return_days_left !== null && p.return_days_left >= 0
           ? `${p.return_days_left}d left (${p.return_deadline})`
           : `Ended (${p.return_deadline || "-"})`;
+      const pct = computeWarrantyProgress(p.purchase_date, p.warranty_expiry, p.warranty_status);
 
       return `
       <div class="item-card">
         <div>
-          <div class="card-top">
-            <div>
-              <div class="card-title">${escapeHtml(p.name)}</div>
-              <div class="card-meta">${escapeHtml(p.category)} • ${escapeHtml(p.vendor || "Unknown Store")}</div>
+          <div class="card-accent accent-${p.warranty_status}"></div>
+          <div class="card-body">
+            <div class="card-top">
+              <div>
+                <div class="card-title">${escapeHtml(p.name)}</div>
+                <div class="card-meta">${escapeHtml(p.category)} • ${escapeHtml(p.vendor || "Direct Purchase")}</div>
+              </div>
+              <span class="badge badge-${p.warranty_status}">${badgeText}</span>
             </div>
-            <span class="badge badge-${p.warranty_status}">${badgeText}</span>
-          </div>
 
-          <div class="card-details" style="margin-top:12px;">
-            <div class="detail-item">
-              <span>Price Paid</span>
-              <strong>${escapeHtml(p.currency)} ${Number(p.price).toLocaleString()}</strong>
-            </div>
-            <div class="detail-item">
-              <span>Purchased On</span>
-              <strong>${escapeHtml(p.purchase_date)}</strong>
-            </div>
-            <div class="detail-item">
-              <span>Warranty Until</span>
-              <strong>${escapeHtml(p.warranty_expiry || "No Warranty")}</strong>
-            </div>
-            <div class="detail-item">
-              <span>Return Window</span>
-              <strong>${escapeHtml(returnText)}</strong>
-            </div>
             ${
-              p.serial_number
-                ? `<div class="detail-item" style="grid-column:1/-1;">
-                    <span>Serial / Model No.</span>
-                    <strong>${escapeHtml(p.serial_number)}</strong>
+              p.warranty_expiry
+                ? `<div class="progress-wrap">
+                    <div class="progress-track">
+                      <div class="progress-fill fill-${p.warranty_status}" style="width:${pct}%"></div>
+                    </div>
                    </div>`
                 : ""
             }
+
+            <div class="card-details">
+              <div class="detail-item">
+                <span>Price Paid</span>
+                <strong>${escapeHtml(p.currency)} ${Number(p.price).toLocaleString()}</strong>
+              </div>
+              <div class="detail-item">
+                <span>Purchased On</span>
+                <strong>${escapeHtml(p.purchase_date)}</strong>
+              </div>
+              <div class="detail-item">
+                <span>Warranty Until</span>
+                <strong>${escapeHtml(p.warranty_expiry || "No Warranty")}</strong>
+              </div>
+              <div class="detail-item">
+                <span>Return Window</span>
+                <strong>${escapeHtml(returnText)}</strong>
+              </div>
+              ${
+                p.serial_number
+                  ? `<div class="detail-item" style="grid-column:1/-1;">
+                      <span>Serial / Model No.</span>
+                      <strong>${escapeHtml(p.serial_number)}</strong>
+                     </div>`
+                  : ""
+              }
+            </div>
           </div>
         </div>
 
         <div class="card-actions">
           ${
             p.receipt_path
-              ? `<button class="btn btn-secondary btn-sm" onclick="openReceipt(${p.id})">View Receipt</button>`
+              ? `<button class="btn btn-secondary btn-sm" onclick="openReceipt(${p.id})">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  Receipt
+                 </button>`
               : ""
           }
-          <button class="btn btn-primary btn-sm" onclick="generateClaimPdf(${p.id})">Claim PDF</button>
+          <button class="btn btn-primary btn-sm" onclick="generateClaimPdf(${p.id})">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Claim PDF
+          </button>
           <button class="btn btn-danger-outline btn-sm" onclick="deleteProduct(${p.id})">Delete</button>
         </div>
       </div>`;
@@ -168,8 +205,14 @@ function renderSubscriptions(container) {
   if (filtered.length === 0) {
     container.innerHTML = `
       <div class="empty-state">
-        <strong>No subscriptions or free trials tracked</strong>
-        <p style="margin-top:6px;font-size:13px;">Click <b>+ Add Item</b> and switch to <b>Subscription / Free Trial</b> to add one.</p>
+        <div class="empty-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+          </svg>
+        </div>
+        <h3>No subscriptions or free trials tracked</h3>
+        <p>Log your recurring bills and trials so ShelfLife warns you before automatic renewals.</p>
+        <button class="btn btn-primary" onclick="openAddModal('subscription')">+ Add Subscription or Trial</button>
       </div>`;
     return;
   }
@@ -185,34 +228,37 @@ function renderSubscriptions(container) {
       return `
       <div class="item-card">
         <div>
-          <div class="card-top">
-            <div>
-              <div class="card-title">
-                ${escapeHtml(s.service_name)}
-                ${s.is_free_trial ? `<span class="badge badge-trial" style="margin-left:6px;">Free Trial</span>` : ""}
+          <div class="card-accent accent-${s.renewal_status}"></div>
+          <div class="card-body">
+            <div class="card-top">
+              <div>
+                <div class="card-title">
+                  ${escapeHtml(s.service_name)}
+                  ${s.is_free_trial ? `<span class="badge badge-trial" style="margin-left:6px;">Free Trial</span>` : ""}
+                </div>
+                <div class="card-meta">${escapeHtml(s.billing_cycle)} Billing</div>
               </div>
-              <div class="card-meta">${escapeHtml(s.billing_cycle)} Billing</div>
+              <span class="badge badge-${s.renewal_status}">${badgeText}</span>
             </div>
-            <span class="badge badge-${s.renewal_status}">${badgeText}</span>
-          </div>
 
-          <div class="card-details" style="margin-top:12px;">
-            <div class="detail-item">
-              <span>Amount</span>
-              <strong>${escapeHtml(s.currency)} ${Number(s.amount).toLocaleString()}</strong>
+            <div class="card-details">
+              <div class="detail-item">
+                <span>Amount</span>
+                <strong>${escapeHtml(s.currency)} ${Number(s.amount).toLocaleString()}</strong>
+              </div>
+              <div class="detail-item">
+                <span>Next Renewal Date</span>
+                <strong>${escapeHtml(s.next_renewal_date)}</strong>
+              </div>
+              ${
+                s.notes
+                  ? `<div class="detail-item" style="grid-column:1/-1;">
+                      <span>Notes</span>
+                      <strong>${escapeHtml(s.notes)}</strong>
+                     </div>`
+                  : ""
+              }
             </div>
-            <div class="detail-item">
-              <span>Next Renewal Date</span>
-              <strong>${escapeHtml(s.next_renewal_date)}</strong>
-            </div>
-            ${
-              s.notes
-                ? `<div class="detail-item" style="grid-column:1/-1;">
-                    <span>Notes</span>
-                    <strong>${escapeHtml(s.notes)}</strong>
-                   </div>`
-                : ""
-            }
           </div>
         </div>
 
@@ -226,11 +272,12 @@ function renderSubscriptions(container) {
 }
 
 /* Modal & Form Controls */
-function openAddModal() {
+function openAddModal(defaultType = "product") {
   const today = new Date().toISOString().split("T")[0];
   document.getElementById("prodDate").value = today;
   document.getElementById("subRenewalDate").value = today;
   document.getElementById("scanStatus").classList.add("hidden");
+  switchEntryType(defaultType);
   document.getElementById("addModal").classList.remove("hidden");
 }
 
@@ -382,7 +429,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderActiveTab();
   });
 
-  document.getElementById("btnOpenAddModal").addEventListener("click", openAddModal);
+  document.getElementById("btnOpenAddModal").addEventListener("click", () => openAddModal("product"));
   document.getElementById("btnCloseAddModal").addEventListener("click", closeAddModal);
 
   document.querySelectorAll(".switch-btn").forEach((btn) => {
