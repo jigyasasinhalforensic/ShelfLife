@@ -1,9 +1,14 @@
+import sys
 import sqlite3
 from datetime import datetime, date, timedelta
 from pathlib import Path
 from typing import List, Dict, Any, Optional
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+if getattr(sys, "frozen", False):
+    BASE_DIR = Path(sys.executable).resolve().parent
+else:
+    BASE_DIR = Path(__file__).resolve().parent.parent
+
 DATA_DIR = BASE_DIR / "data"
 RECEIPTS_DIR = DATA_DIR / "receipts"
 EXPORTS_DIR = DATA_DIR / "exports"

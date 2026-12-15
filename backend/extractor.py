@@ -7,10 +7,10 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
-from backend.database import RECEIPTS_DIR, ensure_directories
+from backend.database import BASE_DIR, RECEIPTS_DIR, ensure_directories
 from backend.models import ExtractedReceiptSchema
 
-load_dotenv()
+load_dotenv(dotenv_path=BASE_DIR / ".env")
 
 EXTRACTION_PROMPT = """
 You are a precise receipt, invoice, and subscription bill parser for ShelfLife.
@@ -51,6 +51,7 @@ def get_mime_type(file_path: Path) -> str:
 
 def extract_receipt_data(file_path: Path, api_key: Optional[str] = None) -> Dict[str, Any]:
     """Sends a receipt image or PDF to Gemini and returns structured purchase fields."""
+    load_dotenv(dotenv_path=BASE_DIR / ".env")
     key = (api_key or os.getenv("GEMINI_API_KEY") or "").strip()
     if not key or key == "your_google_gemini_api_key_here":
         raise ValueError(
@@ -82,7 +83,7 @@ def extract_receipt_data(file_path: Path, api_key: Optional[str] = None) -> Dict
             )
             parsed = ExtractedReceiptSchema.model_validate_json(response.text)
             result = parsed.model_dump()
-            result["receipt_path"] = str(file_path.relative_to(file_path.parent.parent.parent))
+            result["receipt_path"] = str(file_path.relative_to(BASE_DIR))
             return result
         except Exception as exc:
             last_error = exc
